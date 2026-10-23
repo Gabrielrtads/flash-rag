@@ -1,0 +1,35 @@
+{
+  "name": "flash-rag",
+  "version": "1.0.0",
+  "description": "Sub-15ms local RAG engine and incremental playbook indexer for AI coding agents using native SQLite FTS5 with BM25 ranking and zero token cost.",
+  "main": "scripts/flash-rag.mjs",
+  "type": "module",
+  "bin": {
+    "flash-rag": "scripts/flash-rag.mjs"
+  },
+  "scripts": {
+    "sync": "node scripts/flash-rag.mjs sync",
+    "search": "node scripts/flash-rag.mjs search",
+    "status": "node scripts/flash-rag.mjs status",
+    "test": "node scripts/flash-rag.test.mjs"
+  },
+  "keywords": [
+    "flash-rag",
+    "rag",
+    "sqlite",
+    "fts5",
+    "bm25",
+    "second-brain",
+    "playbooks",
+    "ai-agents",
+    "claude-code",
+    "codex",
+    "antigravity",
+    "skills-sh"
+  ],
+  "author": "Gabriel Toledo",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

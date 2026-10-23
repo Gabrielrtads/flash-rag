@@ -1,0 +1,7 @@
+{
+  "vaultPath": "./examples/playbooks",
+  "databasePath": "./flash_rag.db",
+  "fileExtensions": [".md", ".markdown"],
+  "defaultLimit": 3,
+  "minRankThreshold": -10.0
+}
