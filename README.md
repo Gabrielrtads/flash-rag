@@ -1,102 +1,85 @@
-# ⚡ flash-rag (`flash-rag`)
+# ⚡ flash-rag (`v2.0.0`)
 
 [![skills.sh compatible](https://img.shields.io/badge/skills.sh-compatible-6366f1?style=for-the-badge)](https://skills.sh)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
-[![Zero-Dependency](https://img.shields.io/badge/Dependencies-Zero-emerald?style=for-the-badge)](#)
+[![Zero-Dependency Core](https://img.shields.io/badge/Core-Zero--Dependency-emerald?style=for-the-badge)](#)
 [![Multi-CLI](https://img.shields.io/badge/Supports-Claude_|_Codex_|_Antigravity-orange?style=for-the-badge)](#)
-[![Performance](https://img.shields.io/badge/Latency-Sub--15ms-crimson?style=for-the-badge)](#)
+[![Performance](https://img.shields.io/badge/Latency-Sub--15ms_Core-crimson?style=for-the-badge)](#)
 
 [![GitHub stars](https://img.shields.io/github/stars/Gabrielrtads/flash-rag?style=social)](https://github.com/Gabrielrtads/flash-rag/stargazers)
 
-> ⭐ **If this tool accelerated your AI agent workflows or saved you tokens, please star this repository! It helps more developers discover the project.**
-
-> **Sub-15ms Local Playbook Retrieval & Incremental Indexer for AI Coding Agents.**  
-> Stop wasting tokens and waiting on slow cloud Vector DBs. `flash-rag` turns any local folder of Markdown playbooks, Obsidian notes, or technical specs into an instant SQLite FTS5 searchable index with BM25 ranking — running locally in 8ms with zero API cost.
+> **Sub-15ms Local Playbook Retrieval & Opt-In Hybrid Search for AI Coding Agents.**  
+> Zero-dependency native SQLite FTS5 + BM25 core in Node.js (`node:sqlite`), with an optional 100% local vector layer (`sqlite-vec` + `intfloat/multilingual-e5-large` + Reciprocal Rank Fusion + ONNX Cross-Encoder reranking). Zero cloud APIs, zero token cost.
 
 ---
 
-## ⚡ The Breakthrough: Local FTS5 BM25 vs. Cloud Vector DBs
+## ⚡ Why Progressive Hybrid (`FTS5 Core` + `Opt-In Local Vectors`)?
 
-Most AI developers make the mistake of using heavy Vector Databases (Chroma, Pinecone, LangChain embeddings) for technical documentation:
+Pure keyword search misses conceptual paraphrases; pure cloud vector DBs add network latency, API bills, and miss exact identifiers. `flash-rag v2.0.0` gives AI coding agents both, **100% offline**:
 
-| Metric / Dimension | Traditional Cloud Vector RAG | ⚡ `flash-rag` (Native SQLite FTS5) |
-|---|---|---|
-| **Query Latency** | 🐌 600ms – 2,500ms (Network + Embedding) | ⚡ **4ms – 12ms (Native In-Memory/Disk)** |
-| **Token & API Cost** | 💸 ~$0.0002 per embedding query | 🟢 **$0.00 (Zero tokens burned to search)** |
-| **Exact Keyword Precision** | ❌ Fuzzy cosine similarity often misses exact symbols | 🎯 **BM25 exact token matching + Unicode stemmer** |
-| **External Dependencies** | 📦 100MB+ Python/Node packages | 🚀 **Zero dependencies (Native `node:sqlite`)** |
-| **Incremental Sync** | ⏳ Re-embedding entire documents takes minutes | 🔄 **SHA-256 hash tracking (< 100ms sync)** |
-| **Offline Privacy** | ☁️ Requires sending text to embedding APIs | 🔒 **100% Local on your machine** |
+| Metric / Dimension | Traditional Cloud Vector RAG | ⚡ `flash-rag` Core (Default) | 🧠 `flash-rag --hybrid` (Opt-In) |
+|---|---|---|---|
+| **Query Latency** | 600ms – 2,500ms (Network + API) | **4ms – 15ms** (Native `node:sqlite`) | **~40ms – 180ms** (Local ONNX + `sqlite-vec`) |
+| **API / Token Cost** | Paid embeddings per query | **$0.00 (100% Local)** | **$0.00 (100% Local)** |
+| **Exact Code & Symbol Match** | Fuzzy | **BM25 + Synonym Expansion** | **FTS5 + E5-Large fused via RRF** |
+| **Dependencies** | Cloud SDKs + hosted DB | **Zero (Node.js >= 22)** | Optional `sqlite-vec` + `fastembed` (ONNX) |
+| **Incremental Sync** | Slow full re-embedding | **SHA-256 + mtime skip** | **Incremental per-document delta** |
 
 ---
 
-## 🧠 Architecture: How It Works
+## 🧠 Architecture
 
 ```
-                                      ┌──> [CLI: Claude Code]
-                                      │
-[Local Markdown Playbooks] ──> [flash-rag Engine] ────┼──> [CLI: OpenAI Codex]
- (Obsidian / Docs / Vault)      (SQLite FTS5 + BM25)   │
-                                      └──> [CLI: Google Antigravity]
-                                                │
-                                                ▼ (Sub-15ms Result)
-                                    [Exact Heuristic Injected in Context]
+                                       ┌──> [Claude Code]
+[Markdown Vault / Playbooks]           │
+   │                                   ├──> [OpenAI Codex]
+   ├──> Default: FTS5 + BM25 ──────────┤
+   │      (Node.js native node:sqlite) └──> [Google Antigravity]
+   │
+   └──> Opt-in (--hybrid): sqlite-vec + multilingual-e5-large + RRF (+ --rerank)
 ```
 
-1. **Incremental SHA-256 Tracker:** Compares file modification times and content hashes. Only reindexes new or modified files in milliseconds.
-2. **Native SQLite FTS5 with BM25 Ranking:** Uses Unicode61 tokenization and BM25 relevance scoring with phrase highlighting (`snippet()`).
-3. **Agent Gate 0:** Prevents context flooding by returning surgical snippets and line ranges rather than entire megabyte dumps.
+1. **Zero-Dependency Core (Default):** Uses `node:sqlite` (`WAL` mode), SHA-256 incremental change tracking, FTS5 syntax sanitization, symlink containment guards, and domain-scoped BM25 ranking.
+2. **Local Hybrid Engine (`--hybrid`, Opt-In):** Adds `python/flash_rag_vec.py` using `sqlite-vec` and `fastembed` (`intfloat/multilingual-e5-large`, 1024-dim) with YAML frontmatter stripping, atomic schema migration (`vec_config`), and Reciprocal Rank Fusion (`k=60`).
+3. **Cross-Encoder Reranking (`--rerank`, Opt-In):** Re-scores fused RRF candidates locally via `jinaai/jina-reranker-v2-base-multilingual` (ONNX, no PyTorch/pickle required).
+4. **Graceful Degradation:** If `--hybrid` is passed on a machine without Python vector dependencies installed, `flash-rag` warns on `stderr` and falls back cleanly to native FTS5 (`mode: "fts5-fallback"`).
 
 ---
 
-## 🚀 Quick Start (1-Click Install via `skills.sh`)
+## 🚀 Quick Start
 
-Install directly into your AI coding assistant with one command:
+Install the agent skill via `skills.sh`:
 
 ```bash
 npx skills add Gabrielrtads/flash-rag
 ```
 
-Or install for specific agents:
+### Core CLI (Zero Dependencies, Node.js >= 22)
+
 ```bash
-# For Claude Code
-npx skills add Gabrielrtads/flash-rag --agent claude-code
+# 1. Index playbooks or your Markdown vault
+node scripts/flash-rag.mjs sync --path ./examples/playbooks
+node scripts/flash-rag.mjs sync --path "/path/to/your/obsidian-vault"
 
-# For OpenAI Codex
-npx skills add Gabrielrtads/flash-rag --agent codex
-
-# For Google Antigravity
-npx skills add Gabrielrtads/flash-rag --agent antigravity
-```
-
----
-
-## 💻 Usage & CLI Commands
-
-### 1. Synchronize Playbooks & Notes
-```bash
-# Index the default examples folder
-node scripts/flash-rag.mjs sync
-
-# Index your personal Obsidian vault or docs folder
-node scripts/flash-rag.mjs sync --path "C:/Users/User/Documents/ObsidianVault"
-```
-
-### 2. Search Playbooks in Sub-15ms
-```bash
-# Keyword search with terminal highlights
+# 2. Search in sub-15ms
 node scripts/flash-rag.mjs search "idempotency key"
+node scripts/flash-rag.mjs search "composite index" --domain "Infrastructure" --json
 
-# Domain-scoped search (e.g. Infrastructure, Security, Frontend)
-node scripts/flash-rag.mjs search "composite index" --domain "Infrastructure"
-
-# JSON output for automated agent ingestion
-node scripts/flash-rag.mjs search "row level security" --json
+# 3. Check index status
+node scripts/flash-rag.mjs status
 ```
 
-### 3. Check Database Health & Volume
+### Optional Local Hybrid Mode (`--hybrid` / `--rerank`)
+
 ```bash
-node scripts/flash-rag.mjs status
+pip install -r python/requirements-hybrid.txt
+
+# Index both FTS5 + local sqlite-vec embeddings
+node scripts/flash-rag.mjs sync --path ./examples/playbooks --hybrid
+
+# Run semantic + keyword RRF hybrid search (with optional cross-encoder rerank)
+node scripts/flash-rag.mjs search "how to prevent duplicate charges" --hybrid
+node scripts/flash-rag.mjs search "isolate customer rows across tenants" --hybrid --rerank --json
 ```
 
 ---
@@ -106,32 +89,34 @@ node scripts/flash-rag.mjs status
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `--path` | `string` | `./examples/playbooks` | Path to directory containing Markdown files to index. |
-| `--db` | `string` | `./flash_rag.db` | Target SQLite database file path. |
-| `--domain` | `string` | `null` | Filter search results by technical domain/category. |
-| `--limit` | `int` | `3` | Maximum number of top BM25 results to return. |
-| `--json` | `flag` | `false` | Output results in structured JSON format. |
+| `--db` | `string` | `./flash_rag.db` | Target SQLite FTS5 database file path. |
+| `--vec-db` | `string` | `<db_name>_vec.db` | Target `sqlite-vec` database path (used with `--hybrid`). |
+| `--domain` | `string` | `null` | Filter search results by domain/category (LIKE-escaped). |
+| `--limit` | `int` | `3` | Maximum results to return (clamped safely to `1..50`). |
+| `--hybrid` | `flag` | `false` | Enable local vector indexing/search + RRF fusion. |
+| `--rerank` | `flag` | `false` | Enable ONNX cross-encoder reranking over RRF candidates. |
+| `--json` | `flag` | `false` | Output structured JSON for agent consumption. |
 
 ---
 
-## 🇧🇷 Documentação em Português
+## 🛡️ Security & Trust Boundaries
 
-### O que é o `flash-rag`?
-O `flash-rag` é um motor de **recuperação de conhecimento e playbooks técnicos ultrarrápido (sub-15ms) para agentes de IA** (`claude`, `codex` e `agy`). Ele elimina a necessidade de bancos vetoriais pesados e caros, transformando qualquer pasta de arquivos Markdown (como seu Segundo Cérebro no Obsidian ou documentações de código) em um índice SQLite FTS5 local com ranqueamento BM25 nativo.
-
-### ⚡ Por que usar SQLite FTS5 em vez de Vetores?
-1. **Velocidade Brutal:** Respostas em **4 a 12 milissegundos**, comparado a 800ms a 2 segundos de bancos vetoriais em nuvem.
-2. **Custo Zero:** Você não gasta tokens de API para criar embeddings nem para consultar.
-3. **Precisão para Código:** Vetores sofrem com "alucinação de proximidade semântica". O BM25 busca os termos exatos de código, nomes de funções, regras fiscais e fórmulas matemáticas.
-4. **Zero Dependências:** Roda nativamente no Node.js (usando `node:sqlite`), sem precisar compilar C++ ou baixar gigabytes de bibliotecas.
+`flash-rag v2.0.0` enforces strict local trust-boundary controls (see [SECURITY.md](SECURITY.md)):
+- **Symlink & root-containment guard:** Rejects symbolic links and real paths resolving outside the indexed vault root.
+- **SQL & FTS5 sanitization:** Strips control characters and FTS5 boolean operators (`AND`/`OR`/`NOT`/`NEAR`), clamps `--limit` to `1..50`, and escapes SQL `LIKE` wildcards (`%`, `_`, `\`).
+- **Safe sidecar execution:** Invokes the Python hybrid worker strictly via `execFileSync` (never `shell: true`) with pinned script resolution and JSON-over-stdin for reranking.
+- **No pickle / remote code execution:** Uses ONNX Runtime via `fastembed` instead of untrusted serialized pickle checkpoints.
 
 ---
 
 ## 🧪 Testing
 
-Run the automated test suite verifying indexing, incremental hash sync, BM25 rank scoring, and sub-15ms search latency:
-
 ```bash
+# Node.js core + security tests
 npm test
+
+# Python hybrid vector tests (offline unit tests)
+npm run test:python
 ```
 
 ---

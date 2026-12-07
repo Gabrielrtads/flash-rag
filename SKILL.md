@@ -1,24 +1,24 @@
 ---
 name: flash-rag
-description: "Sub-15ms local RAG engine and incremental playbook indexer for AI coding agents (Claude Code, Codex, Antigravity) using native SQLite FTS5 with BM25 ranking and zero token cost. Activate with /flash-rag, 'search playbooks', 'consult knowledge base' or 'sync playbooks'."
+description: "Sub-15ms local RAG engine and incremental playbook indexer for AI coding agents (Claude Code, Codex, Antigravity) using native SQLite FTS5 + BM25, with opt-in local Hybrid Search (sqlite-vec, multilingual-e5-large, and RRF). Activate with /flash-rag, 'search playbooks', 'consult knowledge base' or 'sync playbooks'."
 category: knowledge
-version: 1.0.0
-tags: [rag, fts5, sqlite, bm25, second-brain, playbooks, ai-agents, claude-code, codex, antigravity]
+version: 2.0.0
+tags: [rag, hybrid-search, fts5, sqlite, sqlite-vec, bm25, rrf, second-brain, playbooks, ai-agents, claude-code, codex, antigravity]
 ---
 
-# ⚡ flash-rag (`flash-rag`)
+# ⚡ flash-rag (`v2.0.0`)
 
-> **Sub-15ms Local Playbook Retrieval & Incremental Indexer for AI Coding Agents.**  
-> Stop wasting tokens and waiting on slow cloud Vector DBs. `flash-rag` turns any local folder of Markdown playbooks, Obsidian notes, or technical specs into an instant SQLite FTS5 searchable index with BM25 ranking — running locally in 8ms with zero API cost.
+> **Sub-15ms Local Playbook Retrieval & Opt-In Hybrid Search for AI Coding Agents.**  
+> Uses zero-dependency native SQLite FTS5 + BM25 by default, with an optional local `sqlite-vec` + `intfloat/multilingual-e5-large` + RRF hybrid engine and cross-encoder reranking.
 
 ---
 
 ## ⚡ When to Use
 
-- **Technical Heuristics Retrieval:** When an agent needs to check canonical architecture rules, API schemas, DB indexing strategies, or business invariants before writing code.
-- **Instant Decision Playbooks:** Pull verified coding standards directly into context without hallucinating function signatures.
-- **Sub-15ms Execution:** Query your entire knowledge base in single-digit milliseconds without internet latency or token consumption.
-- **Incremental Knowledge Sync:** Reindex only newly modified Markdown files via SHA-256 hash tracking in < 1 second.
+- **Technical Heuristics Retrieval:** Check canonical architecture rules, API contracts, DB indexing strategies, or security guardrails before writing code.
+- **Sub-15ms Core Execution:** Query your knowledge base in single-digit milliseconds with zero dependencies and zero token cost.
+- **Semantic Recall (`--hybrid`):** Retrieve conceptually related playbooks even when exact keywords differ.
+- **Incremental Knowledge Sync:** Reindex only changed Markdown files via SHA-256 + mtime tracking.
 
 ---
 
@@ -26,36 +26,37 @@ tags: [rag, fts5, sqlite, bm25, second-brain, playbooks, ai-agents, claude-code,
 
 > [!IMPORTANT]
 > **PROHIBITION OF ASSUMPTIONS:** When a user invokes `/flash-rag` generically without specifying a query, the agent MUST NOT guess or flood the prompt with massive unrelated dumps.
-> Always ask clarifying questions or filter by specific domains (`--domain`) to minimize context token bloat.
+> Always ask clarifying questions or filter by specific domains (`--domain`) to keep context focused.
 
 ---
 
 ## 🛠️ CLI Commands & Usage
 
-### 1. Search Playbooks
+### 1. Core FTS5 Mode (Zero Dependencies)
 ```bash
-# General full-text search with BM25 ranking
-node scripts/flash-rag.mjs search "idempotency key"
-
-# Domain-specific filtered search
-node scripts/flash-rag.mjs search "composite index" --domain "Infrastructure"
-
-# Structured JSON output for agent consumption
-node scripts/flash-rag.mjs search "row level security" --json
-```
-
-### 2. Incremental Indexer (Sync)
-```bash
-# Sync default playbooks folder
+# Sync default playbooks or a custom Markdown vault
 node scripts/flash-rag.mjs sync
+node scripts/flash-rag.mjs sync --path "/path/to/your/obsidian-vault"
 
-# Sync custom folder (e.g., your Obsidian vault or docs folder)
-node scripts/flash-rag.mjs sync --path "path/to/my-vault"
+# Search with BM25 ranking
+node scripts/flash-rag.mjs search "idempotency key"
+node scripts/flash-rag.mjs search "composite index" --domain "Infrastructure" --json
+
+# Index status
+node scripts/flash-rag.mjs status
 ```
 
-### 3. Index Status
+### 2. Opt-In Local Hybrid Mode (`sqlite-vec` + RRF + Rerank)
 ```bash
-node scripts/flash-rag.mjs status
+# Install optional Python ONNX/vector dependencies once
+pip install -r python/requirements-hybrid.txt
+
+# Sync FTS5 + vector embeddings incrementally
+node scripts/flash-rag.mjs sync --path ./examples/playbooks --hybrid
+
+# Hybrid search (RRF) and optional ONNX Cross-Encoder rerank
+node scripts/flash-rag.mjs search "prevent duplicate charges" --hybrid --json
+node scripts/flash-rag.mjs search "isolate tenant rows" --hybrid --rerank --json
 ```
 
 ---
@@ -65,15 +66,18 @@ node scripts/flash-rag.mjs status
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `--path` | `string` | `./examples/playbooks` | Path to the directory containing Markdown files to index. |
-| `--db` | `string` | `./flash_rag.db` | Target SQLite database file. |
-| `--domain` | `string` | `null` | Filter search results by technical domain/category. |
-| `--limit` | `int` | `3` | Maximum number of top BM25 results to return. |
-| `--json` | `flag` | `false` | Output results in structured JSON format. |
+| `--db` | `string` | `./flash_rag.db` | Target SQLite FTS5 database file. |
+| `--vec-db` | `string` | `<db_name>_vec.db` | Target `sqlite-vec` vector database file (`--hybrid`). |
+| `--domain` | `string` | `null` | Filter search results by domain/category. |
+| `--limit` | `int` | `3` | Maximum results returned (`1..50`). |
+| `--hybrid` | `flag` | `false` | Enable local vector sync/search + RRF fusion. |
+| `--rerank` | `flag` | `false` | Enable ONNX cross-encoder reranking (`--hybrid`). |
+| `--json` | `flag` | `false` | Output structured JSON. |
 
 ---
 
 ## 🛡️ Guardrails
 
-1. **Deterministic Contracts:** Always prioritize explicit playbook rules and invariants over generic model assumptions.
-2. **Zero-Dependency Native Runtime:** Powered by Node.js native `node:sqlite` (v22+) with WAL mode enabled.
-3. **Context Shield:** Queries return focused snippets and line references, preventing multi-turn prompt degradation.
+1. **Deterministic Contracts:** Prioritize explicit playbook rules and invariants over model assumptions.
+2. **Trust-Boundary Protection:** Symlinks and paths escaping the configured root are never indexed; queries and `LIKE` filters are sanitized/escaped.
+3. **Graceful Degradation:** If `--hybrid` is requested without Python hybrid packages installed, `flash-rag` safely falls back to FTS5.

@@ -1,0 +1,44 @@
+[
+  {
+    "id": "exact_idempotency",
+    "category": "exact_term",
+    "query": "Idempotency-Key deduplication ledger",
+    "expected": "api-design-heuristics.md",
+    "domain": null
+  },
+  {
+    "id": "exact_rls_jwt",
+    "category": "exact_term",
+    "query": "Row-Level Security token_version",
+    "expected": "auth-security-guardrails.md",
+    "domain": null
+  },
+  {
+    "id": "exact_partial_index",
+    "category": "exact_term",
+    "query": "partial index deleted_at IS NULL",
+    "expected": "db-indexing-rules.md",
+    "domain": "Infrastructure"
+  },
+  {
+    "id": "synonym_duplicate_charges",
+    "category": "synonym_natural",
+    "query": "prevent duplicate charges on retry",
+    "expected": "api-design-heuristics.md",
+    "domain": null
+  },
+  {
+    "id": "synonym_cross_tenant_leak",
+    "category": "synonym_natural",
+    "query": "isolate customer rows across tenants in database",
+    "expected": "auth-security-guardrails.md",
+    "domain": null
+  },
+  {
+    "id": "synonym_orm_loop_slowdown",
+    "category": "synonym_natural",
+    "query": "avoid slow repeated SQL queries inside map loop",
+    "expected": "db-indexing-rules.md",
+    "domain": null
+  }
+]

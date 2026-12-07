@@ -2,8 +2,12 @@ node_modules/
 *.db
 *.db-wal
 *.db-shm
+*_vec.db*
 .worktrees/
 .env*
 dist/
+__pycache__/
+*.pyc
+.venv/
 .DS_Store
 Thumbs.db

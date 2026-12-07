@@ -1,7 +1,7 @@
 {
   "name": "flash-rag",
-  "version": "1.0.0",
-  "description": "Sub-15ms local RAG engine and incremental playbook indexer for AI coding agents using native SQLite FTS5 with BM25 ranking and zero token cost.",
+  "version": "2.0.0",
+  "description": "Sub-15ms local RAG engine and incremental playbook indexer for AI coding agents using native SQLite FTS5 + BM25, with opt-in local Hybrid Search (sqlite-vec, multilingual-e5-large, and RRF).",
   "main": "scripts/flash-rag.mjs",
   "type": "module",
   "bin": {
@@ -11,14 +11,18 @@
     "sync": "node scripts/flash-rag.mjs sync",
     "search": "node scripts/flash-rag.mjs search",
     "status": "node scripts/flash-rag.mjs status",
-    "test": "node scripts/flash-rag.test.mjs"
+    "test": "node --test scripts/flash-rag.test.mjs",
+    "test:python": "python -m unittest discover -s python -p \"test_*.py\" -v"
   },
   "keywords": [
     "flash-rag",
     "rag",
+    "hybrid-search",
     "sqlite",
+    "sqlite-vec",
     "fts5",
     "bm25",
+    "rrf",
     "second-brain",
     "playbooks",
     "ai-agents",
